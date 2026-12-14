@@ -10,7 +10,7 @@ Deve anche riconoscere quando non c'è nessun guasto: nei giorni festivi la font
 
 | Tappa | Contenuto | Stato |
 |---|---|---|
-| 0 | Impostazione del progetto, pipeline dimostrativa con interruttori dei guasti | **in corso** |
+| 0 | Impostazione del progetto, pipeline dimostrativa con interruttori dei guasti | completata |
 | 1 | LLM tramite API, diagnosi strutturata del log di un'esecuzione fallita | prevista |
 | 2 | Agente con tool calling e approvazione umana per l'unica azione che modifica qualcosa | prevista |
 | 3 | RAG su procedure e incidenti passati (Qdrant) | prevista |
