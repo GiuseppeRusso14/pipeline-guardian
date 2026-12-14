@@ -1,23 +1,23 @@
 {
   "pipeline": "ecb-euro-reference-rates",
   "last_run": {
-    "run_id": "49326230100",
+    "run_id": "49326425346",
     "as_of": "2026-12-14",
-    "started_at": "2026-12-14T15:47:32.483932Z",
-    "finished_at": "2026-12-14T15:47:33.096206Z",
-    "outcome": "failure",
-    "source": null,
-    "data_date": null,
-    "error_type": "SourceFormatError",
-    "error": "ecb-daily-xml: no <Cube time=...> element found"
+    "started_at": "2026-12-14T15:48:27.544633Z",
+    "finished_at": "2026-12-14T15:48:29.648077Z",
+    "outcome": "success",
+    "source": "ecb-daily-xml",
+    "data_date": "2026-12-14",
+    "error_type": null,
+    "error": null
   },
   "last_success": {
-    "run_id": "49326040768",
+    "run_id": "49326425346",
     "as_of": "2026-12-14",
-    "started_at": "2026-12-14T15:46:44.513574Z",
-    "finished_at": "2026-12-14T15:47:04.622322Z",
+    "started_at": "2026-12-14T15:48:27.544633Z",
+    "finished_at": "2026-12-14T15:48:29.648077Z",
     "outcome": "success",
-    "source": "ecb-data-api",
+    "source": "ecb-daily-xml",
     "data_date": "2026-12-14",
     "error_type": null,
     "error": null
