@@ -7,6 +7,9 @@ from pydantic import BaseModel, Field
 
 SourceName = Literal["ecb-daily-xml", "ecb-data-api"]
 Outcome = Literal["success", "failure"]
+# The scheduled workflow has two slots: "main", and "catchup" a few hours later,
+# which does the work only if the main slot left today's data missing.
+Slot = Literal["main", "catchup"]
 
 
 class DailyRates(BaseModel):

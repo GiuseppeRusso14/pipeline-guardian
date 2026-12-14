@@ -87,6 +87,12 @@ def run_pipeline(
         return info
 
 
+def data_is_current(storage: Storage, as_of: date) -> bool:
+    """Whether the stored data already covers `as_of` (the catch-up slot then does nothing)."""
+    status = storage.load_status()
+    return bool(status and status.latest_data_date and status.latest_data_date >= as_of)
+
+
 def _save_status(
     storage: Storage,
     info: RunInfo,

@@ -2,8 +2,10 @@ name: Pipeline
 
 on:
   schedule:
-    # The ECB publishes around 16:00 Frankfurt time. 15:30 UTC is 16:30 CET, 17:30 CEST.
+    # Main slot. The ECB publishes around 16:00 Frankfurt time: 15:30 UTC is 16:30 CET, 17:30 CEST.
     - cron: "30 15 * * 1-5"
+    # Catch-up slot: does the work only if today's data is still missing.
+    - cron: "30 20 * * 1-5"
   workflow_dispatch:
     inputs:
       command:
@@ -47,11 +49,12 @@ jobs:
           PIPELINE_FAULT: ${{ secrets.PIPELINE_FAULT }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           COMMAND: ${{ inputs.command || 'run' }}
+          SLOT: ${{ github.event.schedule == '30 20 * * 1-5' && 'catchup' || 'main' }}
           AS_OF: ${{ inputs.as_of }}
           FROM: ${{ inputs.from }}
         run: |
           if [ "$COMMAND" = "backfill" ]; then
             uv run --no-sync demo-pipeline backfill ${FROM:+--from "$FROM"}
           else
-            uv run --no-sync demo-pipeline run ${AS_OF:+--as-of "$AS_OF"}
+            uv run --no-sync demo-pipeline run --slot "$SLOT" ${AS_OF:+--as-of "$AS_OF"}
           fi

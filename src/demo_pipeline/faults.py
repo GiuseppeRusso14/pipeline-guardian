@@ -13,7 +13,7 @@ from typing import Literal, get_args
 
 import httpx
 
-from demo_pipeline.models import DailyRates, History, Status
+from demo_pipeline.models import DailyRates, History, Slot, Status
 from demo_pipeline.storage import Storage
 
 log = logging.getLogger(__name__)
@@ -25,6 +25,7 @@ Fault = Literal[
     "history_lost",  # the stored history disappears, as after a bad deploy
     "bad_secret",  # the token used to write data is wrong or expired
     "out_of_range",  # a wrong formula puts values out of scale
+    "late_start",  # the scheduler starts the run hours late
 ]
 ALL_FAULTS: tuple[Fault, ...] = get_args(Fault)
 
@@ -112,6 +113,10 @@ class FaultSwitches:
     """The hooks the pipeline calls. With no faults enabled, each one is a no-op."""
 
     faults: frozenset[Fault] = frozenset()
+
+    def skips(self, slot: Slot) -> bool:
+        """late_start: the main slot does nothing, so the work falls to the catch-up slot."""
+        return slot == "main" and "late_start" in self.faults
 
     def transport(self, inner: httpx.BaseTransport) -> httpx.BaseTransport:
         if self.faults & {"source_403", "source_timeout", "format_change"}:
