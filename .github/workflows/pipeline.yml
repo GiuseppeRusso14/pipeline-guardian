@@ -1,0 +1,57 @@
+name: Pipeline
+
+on:
+  schedule:
+    # The ECB publishes around 16:00 Frankfurt time. 15:30 UTC is 16:30 CET, 17:30 CEST.
+    - cron: "30 15 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      command:
+        description: "run: today's rates (or a past day). backfill: load past days."
+        type: choice
+        options: [run, backfill]
+        default: run
+      as_of:
+        description: "run only: replay a past day, YYYY-MM-DD (empty: today)"
+        required: false
+        default: ""
+      from:
+        description: "backfill only: first day, YYYY-MM-DD (empty: 30 days ago)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write # the pipeline writes history.json and status.json to the `data` branch
+
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --locked --no-dev
+      - name: Run pipeline
+        env:
+          PIPELINE_STORAGE: github
+          PIPELINE_DATA_BRANCH: data
+          PIPELINE_FALLBACK_ON: ${{ vars.PIPELINE_FALLBACK_ON }}
+          PIPELINE_FAULT: ${{ secrets.PIPELINE_FAULT }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          COMMAND: ${{ inputs.command || 'run' }}
+          AS_OF: ${{ inputs.as_of }}
+          FROM: ${{ inputs.from }}
+        run: |
+          if [ "$COMMAND" = "backfill" ]; then
+            uv run --no-sync demo-pipeline backfill ${FROM:+--from "$FROM"}
+          else
+            uv run --no-sync demo-pipeline run ${AS_OF:+--as-of "$AS_OF"}
+          fi
