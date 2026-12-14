@@ -23,6 +23,9 @@ ECB_NS = {"ecb": "http://www.ecb.int/vocabulary/2002-08-01/eurofxref"}
 
 FallbackPolicy = Literal["network_errors", "any_error"]
 
+# The Data Portal API can take over 20 s on a cold cache (observed 2026-12-14), then ~0.2 s.
+FALLBACK_TIMEOUT_SECONDS = 60.0
+
 
 class SourceError(Exception):
     """A source could not provide usable data."""
@@ -49,9 +52,18 @@ class SourceFormatError(SourceError):
     """The source answered, but the content is not in the expected format."""
 
 
-def _get(client: httpx.Client, source: str, url: str, params: dict[str, str] | None = None) -> str:
+def _get(
+    client: httpx.Client,
+    source: str,
+    url: str,
+    params: dict[str, str] | None = None,
+    timeout: float | None = None,
+) -> str:
     try:
-        response = client.get(url, params=params)
+        if timeout is None:
+            response = client.get(url, params=params)
+        else:
+            response = client.get(url, params=params, timeout=timeout)
     except httpx.TransportError as exc:
         raise SourceUnavailable(source, f"{type(exc).__name__}: {exc}") from exc
     if response.is_error:
@@ -113,7 +125,8 @@ def fetch_primary(client: httpx.Client) -> DailyRates:
 def fetch_fallback(client: httpx.Client, as_of: date) -> DailyRates:
     """Latest rates published on or before `as_of`."""
     params = {"endPeriod": as_of.isoformat(), "lastNObservations": "1", "format": "csvdata"}
-    return parse_api_csv(_get(client, "ecb-data-api", FALLBACK_URL, params))
+    text = _get(client, "ecb-data-api", FALLBACK_URL, params, timeout=FALLBACK_TIMEOUT_SECONDS)
+    return parse_api_csv(text)
 
 
 def acquire(
