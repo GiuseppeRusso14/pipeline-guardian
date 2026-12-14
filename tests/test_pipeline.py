@@ -4,7 +4,7 @@ from pathlib import Path
 import httpx
 
 from demo_pipeline.models import RunInfo
-from demo_pipeline.pipeline import run_pipeline
+from demo_pipeline.pipeline import backfill, run_pipeline
 from demo_pipeline.storage import LocalStorage
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -80,3 +80,21 @@ def test_holiday_replay_fails_with_no_new_data(tmp_path: Path) -> None:
     assert info.error_type == "NoNewData"
     assert info.data_date == date(2026, 4, 30)
     assert storage.load_history().records == []
+
+
+def test_backfill_loads_each_published_day(tmp_path: Path) -> None:
+    csv_range = (FIXTURES / "ecb_api_2026-12-07_2026-12-11.csv").read_text()
+    client = httpx.Client(
+        transport=httpx.MockTransport(lambda r: httpx.Response(200, text=csv_range))
+    )
+    storage = LocalStorage(tmp_path)
+    run(storage, client_for())  # today's record and a status
+
+    days = backfill(client=client, storage=storage, start=date(2026, 12, 7), end=date(2026, 12, 11))
+
+    assert days == 5
+    history = storage.load_history()
+    assert [r.date.day for r in history.records] == [7, 8, 9, 10, 11, 14]
+    assert all(len(r.rates) == 29 for r in history.records)
+    status = storage.load_status()
+    assert status is not None and status.history_records == 6

@@ -95,12 +95,7 @@ def parse_daily_xml(text: str) -> DailyRates:
     return DailyRates(date=day, source=source, rates=rates)
 
 
-def parse_api_csv(text: str) -> DailyRates:
-    """Parse the Data Portal CSV, keeping only the most recent date it contains.
-
-    With lastNObservations=1 the API returns the last observation of every series,
-    including discontinued currencies (e.g. GRD, last quoted in 2000): those are dropped.
-    """
+def _api_observations(text: str) -> list[tuple[date, str, float]]:
     source = "ecb-data-api"
     rows = list(csv.DictReader(io.StringIO(text)))
     try:
@@ -113,9 +108,30 @@ def parse_api_csv(text: str) -> DailyRates:
         raise SourceFormatError(source, f"unexpected CSV content: {exc!r}") from exc
     if not observations:
         raise SourceFormatError(source, "no observations in response")
+    return observations
+
+
+def parse_api_csv(text: str) -> DailyRates:
+    """Parse the Data Portal CSV, keeping only the most recent date it contains.
+
+    With lastNObservations=1 the API returns the last observation of every series,
+    including discontinued currencies (e.g. GRD, last quoted in 2000): those are dropped.
+    """
+    observations = _api_observations(text)
     latest = max(day for day, _, _ in observations)
     rates = {currency: value for day, currency, value in observations if day == latest}
-    return DailyRates(date=latest, source=source, rates=rates)
+    return DailyRates(date=latest, source="ecb-data-api", rates=rates)
+
+
+def parse_api_csv_days(text: str) -> list[DailyRates]:
+    """Parse a Data Portal CSV that covers a date range: one DailyRates per date, sorted."""
+    by_day: dict[date, dict[str, float]] = {}
+    for day, currency, value in _api_observations(text):
+        by_day.setdefault(day, {})[currency] = value
+    return [
+        DailyRates(date=day, source="ecb-data-api", rates=rates)
+        for day, rates in sorted(by_day.items())
+    ]
 
 
 def fetch_primary(client: httpx.Client) -> DailyRates:
@@ -154,3 +170,10 @@ def acquire(
 
     log.info("Trying fallback source %s", FALLBACK_URL)
     return fetch_fallback(client, as_of)
+
+
+def fetch_range(client: httpx.Client, start: date, end: date) -> list[DailyRates]:
+    """All published days between `start` and `end`, inclusive, from the Data Portal API."""
+    params = {"startPeriod": start.isoformat(), "endPeriod": end.isoformat(), "format": "csvdata"}
+    text = _get(client, "ecb-data-api", FALLBACK_URL, params, timeout=FALLBACK_TIMEOUT_SECONDS)
+    return parse_api_csv_days(text)

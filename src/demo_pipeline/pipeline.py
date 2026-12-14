@@ -8,7 +8,7 @@ import httpx
 
 from demo_pipeline.faults import FaultSwitches
 from demo_pipeline.models import HistoryRecord, RunInfo, Status
-from demo_pipeline.sources import FallbackPolicy, acquire
+from demo_pipeline.sources import FallbackPolicy, acquire, fetch_range
 from demo_pipeline.storage import Storage
 from demo_pipeline.validate import validate
 
@@ -110,3 +110,35 @@ def _save_status(
         history_records=history_records,
     )
     storage.save_status(status, f"Update status: run {info.run_id} {info.outcome}")
+
+
+def backfill(
+    *, client: httpx.Client, storage: Storage, start: date, end: date, clock: Clock = utc_now
+) -> int:
+    """Load every published day from `start` to `end` into the history. Returns the day count.
+
+    Used to seed the history, and to restore it after a loss. Raises on any error.
+    """
+    days = fetch_range(client, start, end)
+    fetched_at = clock()
+    history = storage.load_history()
+    for rates in days:
+        validate(rates, rates.date)
+        history.upsert(
+            HistoryRecord(
+                date=rates.date, source=rates.source, fetched_at=fetched_at, rates=rates.rates
+            )
+        )
+    storage.save_history(history, f"Backfill history from {start} to {end}")
+    status = storage.load_status()
+    if status is not None:
+        latest = history.latest()
+        status = status.model_copy(
+            update={
+                "history_records": len(history.records),
+                "latest_data_date": latest.date if latest else None,
+            }
+        )
+        storage.save_status(status, "Update status after backfill")
+    log.info("Backfilled %d days; history has %d records", len(days), len(history.records))
+    return len(days)

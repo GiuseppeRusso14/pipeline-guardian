@@ -4,12 +4,12 @@ import argparse
 import logging
 import sys
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import httpx
 
 from demo_pipeline.config import ECB_TIMEZONE, ConfigError, Settings
-from demo_pipeline.pipeline import run_pipeline
+from demo_pipeline.pipeline import backfill, run_pipeline
 from demo_pipeline.storage import GitHubStorage, LocalStorage, Storage
 
 USER_AGENT = "pipeline-guardian-demo/0.1"
@@ -62,6 +62,22 @@ def cmd_run(settings: Settings, as_of: date | None) -> int:
     return 0 if info.outcome == "success" else 1
 
 
+def cmd_backfill(settings: Settings, start: date | None, end: date | None) -> int:
+    end = end or datetime.now(ECB_TIMEZONE).date()
+    start = start or end - timedelta(days=30)
+    if start > end:
+        print(f"--from {start} is after --to {end}", file=sys.stderr)
+        return 2
+    with httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT}) as client:
+        storage = make_storage(settings, client)
+        try:
+            backfill(client=client, storage=storage, start=start, end=end)
+        except Exception as exc:
+            logging.getLogger(__name__).error("Backfill failed: %s: %s", type(exc).__name__, exc)
+            return 1
+    return 0
+
+
 def cmd_status(settings: Settings) -> int:
     with httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT}) as client:
         status = make_storage(settings, client).load_status()
@@ -83,6 +99,9 @@ def main(argv: list[str] | None = None) -> int:
         type=date.fromisoformat,
         help="replay a past day (YYYY-MM-DD) instead of today",
     )
+    fill = commands.add_parser("backfill", help="load past days into the history")
+    fill.add_argument("--from", dest="start", type=date.fromisoformat, help="default: 30 days ago")
+    fill.add_argument("--to", dest="end", type=date.fromisoformat, help="default: today")
     commands.add_parser("status", help="print the last run and the last success")
     args = parser.parse_args(argv)
 
@@ -94,6 +113,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if args.command == "run":
         return cmd_run(settings, args.as_of)
+    if args.command == "backfill":
+        return cmd_backfill(settings, args.start, args.end)
     return cmd_status(settings)
 
 
