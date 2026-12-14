@@ -92,3 +92,19 @@ def test_github_storage_reports_bad_credentials() -> None:
     storage = github_storage(FakeContentsAPI(), token="expired-token")
     with pytest.raises(StorageError, match="401 Bad credentials"):
         storage.load_history()
+
+
+def test_github_storage_reads_a_missing_file_once() -> None:
+    api = FakeContentsAPI()
+    gets: list[str] = []
+
+    def counting(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            gets.append(request.url.path)
+        return api(request)
+
+    client = httpx.Client(transport=httpx.MockTransport(counting))
+    storage = GitHubStorage(client, "owner/repo", "data", "good-token")
+    history = storage.load_history()
+    storage.save_history(history, "first")
+    assert len(gets) == 1

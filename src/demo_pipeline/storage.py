@@ -77,7 +77,7 @@ class GitHubStorage:
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
         }
-        self._shas: dict[str, str] = {}
+        self._shas: dict[str, str | None] = {}  # None: known not to exist yet
 
     def _url(self, name: str) -> str:
         return f"{self.API}/repos/{self.repository}/contents/{name}"
@@ -96,6 +96,7 @@ class GitHubStorage:
         )
         if response.status_code == 404:
             log.info("%s not found on branch %s", name, self.branch)
+            self._shas[name] = None
             return None
         self._check(response, f"read of {name}")
         payload: dict[str, Any] = response.json()
@@ -110,8 +111,9 @@ class GitHubStorage:
             "content": base64.b64encode(text.encode()).decode(),
             "branch": self.branch,
         }
-        if name in self._shas:
-            body["sha"] = self._shas[name]
+        sha = self._shas[name]
+        if sha is not None:
+            body["sha"] = sha
         response = self.client.put(self._url(name), json=body, headers=self.headers)
         self._check(response, f"write of {name}")
         self._shas[name] = response.json()["content"]["sha"]
