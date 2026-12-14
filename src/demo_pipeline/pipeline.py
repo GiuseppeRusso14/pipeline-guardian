@@ -6,6 +6,7 @@ from datetime import UTC, date, datetime
 
 import httpx
 
+from demo_pipeline.faults import FaultSwitches
 from demo_pipeline.models import HistoryRecord, RunInfo, Status
 from demo_pipeline.sources import FallbackPolicy, acquire
 from demo_pipeline.storage import Storage
@@ -14,6 +15,7 @@ from demo_pipeline.validate import validate
 log = logging.getLogger(__name__)
 
 Clock = Callable[[], datetime]
+NO_FAULTS = FaultSwitches()
 
 
 def utc_now() -> datetime:
@@ -28,6 +30,7 @@ def run_pipeline(
     as_of: date,
     today: date,
     fallback_on: FallbackPolicy,
+    faults: FaultSwitches = NO_FAULTS,
     clock: Clock = utc_now,
 ) -> RunInfo:
     """Run once and return what happened. Never raises: failures are reported in the result."""
@@ -39,6 +42,7 @@ def run_pipeline(
         rates = acquire(client, as_of, today, fallback_on)
         source, data_date = rates.source, rates.date
         log.info("Got %d rates for %s from %s", len(rates.rates), rates.date, rates.source)
+        rates = faults.rates(rates)
 
         validate(rates, as_of)
         log.info("Validation passed")

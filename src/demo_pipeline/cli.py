@@ -29,10 +29,15 @@ def setup_logging() -> None:
 def make_storage(settings: Settings, client: httpx.Client) -> Storage:
     if settings.storage == "github":
         assert settings.repository and settings.github_token  # checked in Settings.from_env
-        return GitHubStorage(
-            client, settings.repository, settings.data_branch, settings.github_token
+        storage: Storage = GitHubStorage(
+            client,
+            settings.repository,
+            settings.data_branch,
+            settings.faults.token(settings.github_token),
         )
-    return LocalStorage(settings.data_dir)
+    else:
+        storage = LocalStorage(settings.data_dir)
+    return settings.faults.storage(storage)
 
 
 def cmd_run(settings: Settings, as_of: date | None) -> int:
@@ -41,7 +46,10 @@ def cmd_run(settings: Settings, as_of: date | None) -> int:
     if as_of > today:
         print(f"--as-of {as_of} is in the future (today is {today})", file=sys.stderr)
         return 2
-    with httpx.Client(timeout=20, headers={"User-Agent": USER_AGENT}) as client:
+    transport = settings.faults.transport(httpx.HTTPTransport())
+    with httpx.Client(
+        transport=transport, timeout=20, headers={"User-Agent": USER_AGENT}
+    ) as client:
         info = run_pipeline(
             client=client,
             storage=make_storage(settings, client),
@@ -49,6 +57,7 @@ def cmd_run(settings: Settings, as_of: date | None) -> int:
             as_of=as_of,
             today=today,
             fallback_on=settings.fallback_on,
+            faults=settings.faults,
         )
     return 0 if info.outcome == "success" else 1
 

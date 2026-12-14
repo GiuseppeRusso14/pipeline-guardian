@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Literal, cast, get_args
 from zoneinfo import ZoneInfo
 
+from demo_pipeline.faults import FaultSwitches, UnknownFault, parse_faults
 from demo_pipeline.sources import FallbackPolicy
 
 # The ECB publishes in Frankfurt time: "today" for the pipeline is the date there, not in UTC.
@@ -35,6 +36,7 @@ class Settings:
     github_token: str | None
     fallback_on: FallbackPolicy
     run_id: str
+    faults: FaultSwitches
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -43,6 +45,10 @@ class Settings:
         token = os.environ.get("GITHUB_TOKEN") or None
         if storage == "github" and not (repository and token):
             raise ConfigError("PIPELINE_STORAGE=github needs GITHUB_REPOSITORY and GITHUB_TOKEN")
+        try:
+            faults = FaultSwitches(parse_faults(os.environ.get("PIPELINE_FAULT")))
+        except UnknownFault as exc:
+            raise ConfigError(f"PIPELINE_FAULT: {exc}") from exc
         run_id = os.environ.get("GITHUB_RUN_ID") or "local-" + datetime.now().strftime(
             "%Y%m%dT%H%M%S"
         )
@@ -57,4 +63,5 @@ class Settings:
                 _choice("PIPELINE_FALLBACK_ON", "network_errors", get_args(FallbackPolicy)),
             ),
             run_id=run_id,
+            faults=faults,
         )
