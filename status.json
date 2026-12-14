@@ -1,23 +1,23 @@
 {
   "pipeline": "ecb-euro-reference-rates",
   "last_run": {
-    "run_id": "49325939652",
+    "run_id": "49326040768",
     "as_of": "2026-12-14",
-    "started_at": "2026-12-14T15:46:12.476533Z",
-    "finished_at": "2026-12-14T15:46:12.477437Z",
-    "outcome": "failure",
-    "source": null,
-    "data_date": null,
-    "error_type": "SourceHTTPError",
-    "error": "ecb-daily-xml: HTTP 403: <HTML><HEAD><TITLE>Access Denied</TITLE></HEAD><BODY> <H1>Access Denied</H1> You don't have permission to access \"http://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml\" on this server.<P> Refer"
+    "started_at": "2026-12-14T15:46:44.513574Z",
+    "finished_at": "2026-12-14T15:47:04.622322Z",
+    "outcome": "success",
+    "source": "ecb-data-api",
+    "data_date": "2026-12-14",
+    "error_type": null,
+    "error": null
   },
   "last_success": {
-    "run_id": "49325460136",
+    "run_id": "49326040768",
     "as_of": "2026-12-14",
-    "started_at": "2026-12-14T15:44:03.583703Z",
-    "finished_at": "2026-12-14T15:44:05.746234Z",
+    "started_at": "2026-12-14T15:46:44.513574Z",
+    "finished_at": "2026-12-14T15:47:04.622322Z",
     "outcome": "success",
-    "source": "ecb-daily-xml",
+    "source": "ecb-data-api",
     "data_date": "2026-12-14",
     "error_type": null,
     "error": null
