@@ -1,10 +1,10 @@
 {
   "pipeline": "ecb-euro-reference-rates",
   "last_run": {
-    "run_id": "49326425346",
+    "run_id": "49327000120",
     "as_of": "2026-12-14",
-    "started_at": "2026-12-14T15:48:27.544633Z",
-    "finished_at": "2026-12-14T15:48:29.648077Z",
+    "started_at": "2026-12-14T15:51:05.219772Z",
+    "finished_at": "2026-12-14T15:51:07.266478Z",
     "outcome": "success",
     "source": "ecb-daily-xml",
     "data_date": "2026-12-14",
@@ -12,10 +12,10 @@
     "error": null
   },
   "last_success": {
-    "run_id": "49326425346",
+    "run_id": "49327000120",
     "as_of": "2026-12-14",
-    "started_at": "2026-12-14T15:48:27.544633Z",
-    "finished_at": "2026-12-14T15:48:29.648077Z",
+    "started_at": "2026-12-14T15:51:05.219772Z",
+    "finished_at": "2026-12-14T15:51:07.266478Z",
     "outcome": "success",
     "source": "ecb-daily-xml",
     "data_date": "2026-12-14",
@@ -23,5 +23,5 @@
     "error": null
   },
   "latest_data_date": "2026-12-14",
-  "history_records": 21
+  "history_records": 1
 }
