@@ -56,12 +56,9 @@ Each entry records a choice that is not obvious from the code: what was chosen, 
 **Chosen:** `demo-pipeline backfill --from DATE` loads every published day in a range from the Data Portal API.
 **Why:** to seed the history, so that an out-of-scale value has something to be compared with, and to restore the history after the `history_lost` fault.
 
-## Open
+### D10. A late start is provoked with a catch-up slot
 
-### O1. How to provoke a late start
-
-The production pipeline suffered GitHub cron delays of 5–7 hours. The symptom: at check time today's data is missing, and the run that eventually happens was created hours after its schedule. GitHub's scheduler cannot be made late on purpose. Options:
-
-1. **Skip and catch up.** With the fault on, the scheduled run skips its work, and a second scheduled slot a few hours later does it. The catch-up slot runs every day and is a no-op when data is already there, which is also a sensible production pattern. Cost: one short extra run per day in the run list.
-2. **Wait inside the job.** The run starts on time and sleeps for hours before fetching. Cheap, but the evidence differs from a late cron: the run is created on time and lasts for hours.
-3. **Only in recorded scenarios.** Leave it out of the live pipeline and cover it with recorded scenarios in stage 6. Honest, but it misses the stage 0 goal of provoking every fault on command.
+**Chosen:** the scheduled workflow has two slots, 15:30 UTC (main) and 20:30 UTC (catch-up). The catch-up slot does the work only if today's data is still missing, and otherwise exits at once. With the `late_start` fault on, the main slot does nothing, so the data arrives five hours late, written by a run created at 20:30.
+**Alternatives:** a run that starts on time and sleeps for hours before fetching; leaving the fault to recorded scenarios in stage 6.
+**Why:** GitHub's scheduler cannot be made late on purpose, and this option gives the closest evidence: data missing at check time, then a scheduled run hours after the expected time. The catch-up slot is also useful without faults: it retries a failed day automatically. The cost is one short extra run per day.
+**Limit:** with a real cron delay there is no run at 15:30. Here the 15:30 run exists, succeeds and does nothing, with no output. The guardian may notice the difference.
