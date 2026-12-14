@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets
+.env
+
+# Local pipeline output (the scheduled run publishes to the `data` branch)
+data/
+
+# Private project brief: not for the public repository
+PROGETTO-LLM.md
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
