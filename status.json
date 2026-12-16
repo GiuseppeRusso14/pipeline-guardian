@@ -1,10 +1,10 @@
 {
   "pipeline": "ecb-euro-reference-rates",
   "last_run": {
-    "run_id": "49743674147",
+    "run_id": "49762408632",
     "as_of": "2026-12-16",
-    "started_at": "2026-12-16T07:26:04.392437Z",
-    "finished_at": "2026-12-16T07:26:09.119202Z",
+    "started_at": "2026-12-16T09:18:54.626326Z",
+    "finished_at": "2026-12-16T09:18:55.128986Z",
     "outcome": "failure",
     "source": "ecb-daily-xml",
     "data_date": "2026-12-15",
