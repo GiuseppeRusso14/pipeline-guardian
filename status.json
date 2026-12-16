@@ -1,27 +1,27 @@
 {
   "pipeline": "ecb-euro-reference-rates",
   "last_run": {
-    "run_id": "49762408632",
+    "run_id": "49923794032",
     "as_of": "2026-12-16",
-    "started_at": "2026-12-16T09:18:54.626326Z",
-    "finished_at": "2026-12-16T09:18:55.128986Z",
-    "outcome": "failure",
-    "source": "ecb-daily-xml",
-    "data_date": "2026-12-15",
-    "error_type": "NoNewData",
-    "error": "latest data from ecb-daily-xml is for 2026-12-15, expected 2026-12-16"
-  },
-  "last_success": {
-    "run_id": "49571038476",
-    "as_of": "2026-12-15",
-    "started_at": "2026-12-15T15:04:57.126649Z",
-    "finished_at": "2026-12-15T15:04:58.876344Z",
+    "started_at": "2026-12-16T22:43:35.618206Z",
+    "finished_at": "2026-12-16T22:43:37.399565Z",
     "outcome": "success",
     "source": "ecb-daily-xml",
-    "data_date": "2026-12-15",
+    "data_date": "2026-12-16",
     "error_type": null,
     "error": null
   },
-  "latest_data_date": "2026-12-15",
-  "history_records": 22
+  "last_success": {
+    "run_id": "49923794032",
+    "as_of": "2026-12-16",
+    "started_at": "2026-12-16T22:43:35.618206Z",
+    "finished_at": "2026-12-16T22:43:37.399565Z",
+    "outcome": "success",
+    "source": "ecb-daily-xml",
+    "data_date": "2026-12-16",
+    "error_type": null,
+    "error": null
+  },
+  "latest_data_date": "2026-12-16",
+  "history_records": 23
 }
